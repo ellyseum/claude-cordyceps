@@ -11,7 +11,7 @@
     {
       "name": "claude-cordyceps",
       "description": "Drives `cordy` (the @ellyseum/cordyceps CLI) to consult peer LLMs from different model families. Capability skill — Claude picks the right shape (panel, brainstorm, adversarial, meta-review, etc.) for the user's actual ask. Slash: /cordy.",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "author": {
         "name": "Ellyseum",
         "email": "jocelyn@ellyseum.dev"

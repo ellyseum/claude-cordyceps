@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 
 const NPM_INSTALL = "npm i -g @ellyseum/cordyceps";
-const TESTED_RANGE = "^0.5.2"; // pinned tested cordy range — 0.5.2+ for --no-chair
+const TESTED_RANGE = "^0.5.3"; // 0.5.3+ defaults Claude reviewers to exec mode (PTY parse-failed in council)
 
 /**
  * Resolve the directory to write preflight.json into.

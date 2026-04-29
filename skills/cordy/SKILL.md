@@ -342,6 +342,48 @@ When the high-level subcommands don't fit:
 - **Always kill spawned agents when done**, even on error paths —
   use a trap or explicit cleanup loop.
 
+## Long-running councils — don't poll, don't monitor
+
+Council reviews on real files take 5–15 minutes (per-reviewer model
+calls run concurrently; total wall-clock = slowest reviewer + chunk
+synthesis). Run them with the Bash tool's `run_in_background: true`
+and write JSON output to a tempfile:
+
+```bash
+cordy council review <path> --panel <drivers> --no-chair \
+  --timeout 600 --json > /tmp/council-$$.json 2>&1
+```
+
+When the background command finishes, the runtime fires a
+`<task-notification>` automatically. **Do not**:
+
+- Set up a `Monitor` tool stream — there are no intermediate events
+  during a council run; cordy buffers per-reviewer output until all
+  reviewers finish, then writes one JSON blob in one shot.
+- Poll the output file with repeated `tail` / `wc -c` calls — it
+  stays empty until the slowest reviewer returns, then becomes the
+  full result. Polling burns context for nothing.
+- Use `sleep` loops to "check back" — the auto-notification is the
+  signal.
+
+The right pattern: fire-and-forget background run, do other work or
+respond to the user, surface findings when the notification lands.
+If the run hasn't notified in ≳1.5× the panel's max `--timeout`,
+something is genuinely stuck — at that point investigate.
+
+## Council reviewer modes — Claude defaults to exec (cordy 0.5.3+)
+
+Claude reviewers in council default to `exec` mode (`claude --print`)
+not `pty`. PTY output parsing was unreliable for headless review use
+— TUI escape codes and multi-line JSON arrays caused silent reviewer
+parse-failures, degrading 4-driver panels to 2 drivers in the wild.
+
+If you absolutely need PTY for a Claude reviewer (rare — interactive
+back-and-forth doesn't fit the council shape), pass an explicit
+profile via the JSON-RPC method (`council.review` with
+`{ panel: [{ driver: "claude", profile: { mode: "pty" } }] }`).
+The CLI `--panel` shorthand always uses the default mode.
+
 ## Failure modes
 
 - **Driver auth failure.** Cordy emits a clear error; surface it.
