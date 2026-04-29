@@ -7,6 +7,20 @@ it hits `1.0.0`. Pre-1.0 minors may include breaking changes.
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-04-29
+
+### Changed
+- Skill default: **host Claude is the chair**. Recommends
+  `cordy council review --no-chair --json` (cordy ≥ 0.5.2) and
+  synthesizes the per-reviewer findings in the host session,
+  using its full conversation context. Saves the chair-spawn round
+  trip and produces synthesis grounded in the user's actual ask.
+- Letting cordy chair is now reserved for the rare "give me one
+  model's verdict without your interpretation" workflow.
+- Fallback documented for cordy < 0.5.2 (no `--no-chair`): pass a
+  cheap chair, ignore its synthesis, host synthesizes from
+  `reviews[]`.
+
 ## [0.1.1] — 2026-04-29
 
 ### Changed

@@ -75,7 +75,7 @@ If no cache exists, probe inline: `cordy --ephemeral drivers --json`.
 {
   "schemaVersion": 1,
   "ts": "...",
-  "testedRange": "^0.5.0",
+  "testedRange": "^0.5.2",
   "cordy":   { "installed": true|false, "version": "x.y.z", "execError"?: "..." },
   "drivers": [{ "id": "...", "available": true|false, "compat": "...", "warnings": [...] }],
   "driverProbeError"?: "...",
@@ -154,27 +154,47 @@ cordy send ask-claude "<question>" --timeout 300
 cordy kill ask-claude
 ```
 
-### Shape 2 — Silo'd panel + chair synthesis
+### Shape 2 — Silo'd panel + host-as-chair synthesis
 
 The default for code review, plan critique, design review. Each peer
-reviews independently (no peer sees another's output), then a chair
-agent synthesizes.
+reviews independently (no peer sees another's output); **you** (the
+host Claude session) synthesize their findings.
 
-For files and git diffs, **cordy ships this as a subcommand**:
+The host has the user's full conversation context, framing, and the
+panel's outputs all in one place — that's exactly the chair's job. No
+reason to spawn a separate chair LLM and pay the extra round-trip;
+read the per-reviewer findings and synthesize them yourself.
+
+For files and git diffs, cordy ships this with `--no-chair`:
 
 ```bash
-# File review
+# File review — host as chair
 cordy council review <path> \
   --panel codex,gemini,claude:sonnet,claude:opus \
-  --chair codex \
+  --no-chair \
   --timeout 600 --json
 
-# Diff review
+# Diff review — host as chair
 cordy council diff [base] [--staged] [--scope <path>] \
   --panel codex,gemini,claude:opus \
-  --chair codex \
+  --no-chair \
   --timeout 600 --json
 ```
+
+`--no-chair` (cordy ≥ 0.5.2) skips the chair-spawn entirely; the
+result's `synthesis` field is empty. Read `reviews[]` and produce
+the synthesis yourself, then present it to the user.
+
+On cordy < 0.5.2 (no `--no-chair`): pass `--chair codex` (or any
+cheap chair), use `--json`, IGNORE `synthesis`/`chairError`, and
+synthesize from `reviews[]` yourself. The wasted chair spawn is
+unavoidable on older cordy.
+
+When TO let cordy chair (rare): long-running automated runs where
+the host isn't around to consume per-reviewer JSON, or "give me a
+single verdict" workflows where the user explicitly wants one model
+producing the synthesis without your interpretation. Pass
+`--chair codex` (or `claude:opus`) explicitly in those cases.
 
 Note: `--panel` and `--chair` accept the `driver:model` shorthand
 (`claude:opus`); `cordy spawn` does NOT.
@@ -296,9 +316,11 @@ Whichever shape you pick, build flags from the preflight context:
   cross-family diversity (one of: codex, gemini, ollama; plus one or
   two Claude variants). Two Claude models is fine when stakes are
   high — they catch different things despite shared lineage.
-- **Chair** (in council): prefer `codex` (cleanest exec output);
-  fall back to `claude:opus` → `claude:sonnet`. Avoid Ollama as
-  chair — synthesis is where local models tend to drop quality.
+- **Chair**: default to `--no-chair` and synthesize yourself —
+  you're the chair. Only override (with `--chair codex` or
+  `claude:opus`) for the rare "give me one model's verdict without
+  your interpretation" workflow. Avoid Ollama as chair if you do
+  override — synthesis is where local models tend to drop quality.
 - **Timeout**: ~300s for a single peer; 600s for a multi-peer
   council on a real file or diff; 900s for large content with
   chunking.

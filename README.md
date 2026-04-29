@@ -39,7 +39,7 @@ This plugin makes that lift one phrase or one slash command away.
    npm i -g @ellyseum/cordyceps
    ```
 
-   Tested with `^0.5.0`.
+   Tested with `^0.5.2`. Older 0.5.x works (the skill falls back gracefully) but loses the `--no-chair` host-as-chair optimization.
 
 2. **At least one peer driver besides Claude**, for the diversity
    benefit. Each is optional; install whichever you want as council
