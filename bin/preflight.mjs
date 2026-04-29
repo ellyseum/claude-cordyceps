@@ -74,20 +74,23 @@ const SPAWN_OPTS = {
 };
 
 function probeCordy() {
-  // Just check the binary is invokable; cordy 0.5.0 doesn't ship --version,
-  // so we use `help` (exit 0) as the existence probe and grab the version
-  // from `cordy doctor` separately.
+  // Try `cordy --version` first (cordy >= 0.5.1). Fall back to `cordy help`
+  // for existence detection on older builds, then extract version from
+  // `cordy doctor`'s output. Both paths handle ENOENT vs exec errors.
+  const v = spawnSync("cordy", ["--version"], { ...SPAWN_OPTS, timeout: 4000 });
+  if (v.error?.code === "ENOENT") return { installed: false };
+  if (v.status === 0) {
+    const m = (v.stdout || "").match(/(\d+\.\d+\.\d+)/);
+    return { installed: true, version: m ? m[1] : "unknown" };
+  }
+
+  // Older cordy (< 0.5.1) — `--version` exits non-zero with "Unknown command".
+  // Probe with `cordy help`, then dig version out of `cordy doctor` output.
   const r = spawnSync("cordy", ["help"], { ...SPAWN_OPTS, timeout: 4000 });
   if (r.error) {
-    // Distinguish "not installed" (ENOENT) from "installed but couldn't
-    // run" (EACCES, EPERM, exec policy, etc.). The second case shouldn't
-    // trigger the install nudge — that misleads users who already have
-    // cordy but face a permission/policy issue.
     if (r.error.code === "ENOENT") return { installed: false };
     return { installed: true, version: "unknown", execError: `${r.error.code}: ${r.error.message}` };
   }
-  // Prefer `cordy doctor`'s "Health: ✓ <version>" line. Skip if no daemon
-  // — version stays "unknown", which is fine; the binary is detectable.
   let version = "unknown";
   const d = spawnSync("cordy", ["doctor"], { ...SPAWN_OPTS, timeout: 4000 });
   if (d.status === 0) {

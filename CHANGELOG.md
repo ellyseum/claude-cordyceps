@@ -7,6 +7,14 @@ it hits `1.0.0`. Pre-1.0 minors may include breaking changes.
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-04-29
+
+### Changed
+- `bin/preflight.mjs`: prefer `cordy --version` for the version probe
+  (cordyceps ≥ 0.5.1). Falls back to `cordy help` + `cordy doctor`
+  parsing on older builds. Cleaner on the happy path; behavior
+  unchanged on cordy 0.5.0.
+
 ## [0.1.0] — 2026-04-29
 
 First public release.
