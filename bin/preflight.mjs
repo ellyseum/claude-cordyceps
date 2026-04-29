@@ -142,9 +142,9 @@ function main() {
     const w = writeStatus(status);
     const tail = w.ok ? "" : `\n(Note: preflight cache write failed: ${w.error})`;
     emit(
-      `claude-cordyceps: \`cordy\` binary not on PATH. Peer-LLM consultation is unavailable until the user installs it.\n\n` +
+      `claude-cordyceps: \`cordy\` binary not on PATH. Cross-model consultation is unavailable until the user installs it.\n\n` +
         `Install (do NOT run without permission): \`${NPM_INSTALL}\`\n\n` +
-        `If the user invokes the \`peers\` skill ("consult peers", "spawn council"), tell them cordy is missing and ask permission before running the install command.${tail}`,
+        `If the user invokes the \`cordy\` skill ("consult peers", "spawn council", "/cordy ..."), tell them cordy is missing and ask permission before running the install command.${tail}`,
     );
     return;
   }
@@ -155,7 +155,7 @@ function main() {
     writeStatus(status);
     emit(
       `claude-cordyceps: \`cordy\` is installed but couldn't be executed (${cordy.execError}). ` +
-        `Check file permissions or the user's shell/exec policy. The peers skill won't work until this is resolved.`,
+        `Check file permissions or the user's shell/exec policy. The cordy skill won't work until this is resolved.`,
     );
     return;
   }
@@ -165,7 +165,7 @@ function main() {
     status.driverProbeError = probe.error;
     writeStatus(status);
     emit(
-      `claude-cordyceps: cordy ${cordy.version} found but driver probe failed (${probe.error}). The \`peers\` skill may not work until this is resolved.`,
+      `claude-cordyceps: cordy ${cordy.version} found but driver probe failed (${probe.error}). The \`cordy\` skill may not work until this is resolved.`,
     );
     return;
   }
@@ -181,7 +181,7 @@ function main() {
   if (!w.ok) {
     emit(
       `claude-cordyceps: cordy ${cordy.version} ready, drivers: ${labels}. ` +
-        `(Could not write preflight cache: ${w.error}. The \`peers\` skill will need to re-probe at activation time.)`,
+        `(Could not write preflight cache: ${w.error}. The \`cordy\` skill will need to re-probe at activation time.)`,
     );
     return;
   }
@@ -196,7 +196,7 @@ function main() {
   }
   if (available.length < 2) {
     emit(
-      `claude-cordyceps: cordy ${cordy.version} ready. Only one driver available (${labels}); peer consultation works best with cross-family panels — consider installing one of codex / gemini / ollama for diversity.`,
+      `claude-cordyceps: cordy ${cordy.version} ready. Only one driver available (${labels}); cross-model consultation works best with cross-family panels — consider installing one of codex / gemini / ollama for diversity.`,
     );
     return;
   }

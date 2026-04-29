@@ -12,17 +12,23 @@ it hits `1.0.0`. Pre-1.0 minors may include breaking changes.
 First public release.
 
 ### Added
-- Plugin name: `cordy`. Slash command: `/cordy:peers <free-form ask>`.
-- `peers` skill: a **capability** skill (not a single-workflow recipe)
+- Plugin: `claude-cordyceps`. Skill: `cordy`. Slash invocation:
+  `/cordy <free-form ask>`.
+- `cordy` skill: a **capability** skill (not a single-workflow recipe)
   that teaches Claude how to drive `cordy` for cross-model
-  consultation. Patterns covered as ingredients: single-peer query,
+  consultation. Shapes covered as ingredients: single-peer query,
   silo'd panel + chair synthesis, adversarial pair, divergent
-  brainstorm panel, tiered escalation, meta-review. Activates on
-  "consult peers" / "spawn council" / "ask the panel" / "review with
-  peers" / "brainstorm with peers" / "second opinion" / "what would
-  <model> think" and similar.
-- `/cordy:peers` slash command: free-form passthrough — describe what
-  you want and the skill picks the shape.
+  brainstorm panel, tiered escalation, persistent sidecar,
+  meta-review. Activates on explicit cross-model phrases
+  ("consult peers" / "spawn council" / "ask the panel" / "code
+  review with peers" / "brainstorm with peers" / "ask Codex/Gemini
+  about this" / "what would <model> think"). Soft phrases ("second
+  opinion", "peer review", "plan review", "red team this") activate
+  only with a target artifact + cross-model signal — otherwise the
+  skill asks one clarifying question first.
+- Skill auto-aliases to `/cordy` (Claude Code exposes plugin skills
+  unprefixed when there's no name collision; the canonical qualified
+  form is `claude-cordyceps:cordy`).
 - SessionStart preflight (`bin/preflight.mjs`): detects `cordy` on
   PATH, probes drivers via `cordy --ephemeral drivers --json`, writes
   preflight cache (priority: `${CLAUDE_PLUGIN_DATA}` →

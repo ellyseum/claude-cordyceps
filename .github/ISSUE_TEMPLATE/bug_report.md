@@ -16,7 +16,7 @@ labels: bug
 
 ```text
 # trigger phrase you used / slash command you typed
-/peers review src/foo.ts
+/cordy review src/foo.ts
 ```
 
 ## Environment

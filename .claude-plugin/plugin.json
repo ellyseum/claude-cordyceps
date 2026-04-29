@@ -1,7 +1,7 @@
 {
-  "name": "cordy",
+  "name": "claude-cordyceps",
   "version": "0.1.0",
-  "description": "Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, and blind-spot scans via the @ellyseum/cordyceps harness.",
+  "description": "Cross-model consultation as a Claude Code skill — drives `cordy` (the @ellyseum/cordyceps CLI) to spawn peer LLMs for code reviews, plan critiques, brainstorms, fact-checks, and any task that benefits from cross-family input.",
   "author": {
     "name": "Ellyseum",
     "email": "jocelyn@ellyseum.dev"

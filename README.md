@@ -4,9 +4,9 @@
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blueviolet?style=flat-square)](https://docs.anthropic.com/en/docs/claude-code)
 
 **Cross-model consultation as a Claude Code skill.** When you ask
-Claude for a council, a panel, a peer review, a brainstorm with
-multiple LLMs, a critique of a plan, a fact-check, or any task where
-input from a non-Claude model would help — this plugin teaches Claude
+Claude for a council, a panel, a peer code review, a brainstorm with
+multiple LLMs, a critique of a plan, a cross-check of a confident
+claim, or any task where input from a non-Claude model would help — this plugin teaches Claude
 to drive [`@ellyseum/cordyceps`](https://www.npmjs.com/package/@ellyseum/cordyceps)
 to spawn Codex, Gemini, Ollama, and additional Claude variants in
 parallel and consume their output. The point is heterogeneity: a panel
@@ -60,7 +60,7 @@ This plugin makes that lift one phrase or one slash command away.
 
 ```text
 /plugin marketplace add ellyseum/claude-cordyceps
-/plugin install cordy
+/plugin install claude-cordyceps
 ```
 
 Reload plugins (or restart your session). On the next session start,
@@ -86,15 +86,21 @@ Just ask Claude. The skill activates on phrases like:
 
 - "consult peers" / "consult with peers"
 - "spawn council" / "convene council" / "ask the panel"
-- "review this with peers" / "code review with peers" / "peer review"
+- "code review with peers" / "review this file with peers"
 - "brainstorm with peers" / "brainstorm with multiple LLMs"
-- "plan review" / "critique my plan with peers"
-- "second opinion" / "red team this"
+- "critique my plan with peers"
+- "ask Codex / Gemini / Ollama about this"
 - "what would <model> think about this"
 
-Or any unambiguous request for cross-model input. The skill picks the
-shape (single peer query, silo'd panel + chair, adversarial pair,
-brainstorm panel, tiered escalation, meta-review) that fits.
+The skill picks the shape (single peer query, silo'd panel + chair,
+adversarial pair, brainstorm panel, tiered escalation, persistent
+sidecar, meta-review) that fits the user's actual ask.
+
+Phrases like "second opinion", "peer review", "plan review", and
+"red team this" are softer triggers — the skill activates on those
+only when there's a clear cross-model signal alongside (a target
+artifact and explicit peers/panel framing). Otherwise it asks one
+clarifying question first.
 
 ### 2. Slash command
 
@@ -102,13 +108,13 @@ Free-form passthrough — describe what you want; the skill handles the
 rest:
 
 ```text
-/cordy:peers review src/core/bus.ts
-/cordy:peers brainstorm names for an open-source agent harness
-/cordy:peers critique my migration plan: [paste plan]
-/cordy:peers fact-check "Postgres is faster than SQLite for embedded use"
-/cordy:peers what would Codex and Gemini think of this design?
-/cordy:peers diff --staged
-/cordy:peers do a peer review on the diff vs main
+/cordy review src/core/bus.ts
+/cordy brainstorm names for an open-source agent harness
+/cordy critique my migration plan: [paste plan]
+/cordy cross-check "Postgres is faster than SQLite for embedded use"
+/cordy what would Codex and Gemini think of this design?
+/cordy diff --staged
+/cordy do a peer review on the diff vs main
 ```
 
 The slash command is especially useful for testing or when the
@@ -133,7 +139,7 @@ natural-language triggers feel like overreach.
    │  user: "spawn council on this plan: …"           │
    │       │                                          │
    │       ▼                                          │
-   │  peers skill activates → reads preflight cache   │
+   │  cordy skill activates → reads preflight cache   │
    │       │                                          │
    │       ▼                                          │
    │  picks the right shape:                          │

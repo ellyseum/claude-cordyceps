@@ -5,12 +5,12 @@
     "email": "jocelyn@ellyseum.dev"
   },
   "metadata": {
-    "description": "Peer-LLM consultation as a Claude Code skill — wraps @ellyseum/cordyceps to spawn Codex, Gemini, Ollama, and Claude variants in parallel and synthesize their findings."
+    "description": "Cross-model consultation as a Claude Code skill — wraps @ellyseum/cordyceps to spawn Codex, Gemini, Ollama, and Claude variants in parallel for code reviews, brainstorms, plan critiques, and any task that benefits from cross-family input."
   },
   "plugins": [
     {
-      "name": "cordy",
-      "description": "Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, and blind-spot scans via @ellyseum/cordyceps.",
+      "name": "claude-cordyceps",
+      "description": "Drives `cordy` (the @ellyseum/cordyceps CLI) to consult peer LLMs from different model families. Capability skill — Claude picks the right shape (panel, brainstorm, adversarial, meta-review, etc.) for the user's actual ask. Slash: /cordy.",
       "version": "0.1.0",
       "author": {
         "name": "Ellyseum",
