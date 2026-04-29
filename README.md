@@ -3,63 +3,70 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blueviolet?style=flat-square)](https://docs.anthropic.com/en/docs/claude-code)
 
-**Peer-LLM consultation as a Claude Code skill.** When you ask Claude to
-"consult peers", "spawn council", or "review this with peers", this
-plugin wires Claude into the [`@ellyseum/cordyceps`](https://www.npmjs.com/package/@ellyseum/cordyceps)
-harness — which spawns Codex, Gemini, Ollama, and additional Claude
-variants in parallel and synthesizes their findings through a chair
-agent. The point is heterogeneity: a panel from different model
-families catches blind spots that any single family shares.
+**Cross-model consultation as a Claude Code skill.** When you ask
+Claude for a council, a panel, a peer review, a brainstorm with
+multiple LLMs, a critique of a plan, a fact-check, or any task where
+input from a non-Claude model would help — this plugin teaches Claude
+to drive [`@ellyseum/cordyceps`](https://www.npmjs.com/package/@ellyseum/cordyceps)
+to spawn Codex, Gemini, Ollama, and additional Claude variants in
+parallel and consume their output. The point is heterogeneity: a panel
+from different model families catches blind spots any single family
+shares.
 
-## Why peer consultation matters
+The skill is a **capability**, not a single workflow. It teaches Claude
+how cordy works and lets the model pick the right shape for whatever
+the user actually asks for — code review, plan critique, design
+red-teaming, brainstorm, decision exploration, fact-check,
+meta-review, etc. New patterns fall out of the same primitives without
+the skill needing to enumerate them.
 
-Claude is right most of the time and confidently wrong some of the time.
-The same is true of every other frontier model — but their failure modes
-are uncorrelated. A bug Claude misses is often a bug Codex catches. A
-factual claim Gemini gets wrong is often one Qwen via Ollama nails. The
-result of running a 4-way council on a code review or plan critique is
-materially better than the best single response.
+## Why cross-model input matters
 
-That's not a gimmick. It's a measurable quality lift on tasks that
-reward it. This plugin makes it one trigger phrase away.
+Claude is right most of the time and confidently wrong some of the
+time. The same is true of every other frontier model — but their
+failure modes are uncorrelated. A bug Claude misses is often a bug
+Codex catches. A factual claim Gemini gets wrong is often one a local
+Ollama model nails. On any task that rewards multiple perspectives,
+running a panel from different families is a measurable quality lift.
+
+This plugin makes that lift one phrase or one slash command away.
 
 ## Prerequisites
 
-1. **Cordyceps**: install the harness globally.
+1. **Cordyceps:** install the harness globally.
 
    ```bash
    npm i -g @ellyseum/cordyceps
    ```
 
-   Tested with `^0.5.0`. Newer point releases should work; if not,
-   please [open an issue](https://github.com/ellyseum/claude-cordyceps/issues).
+   Tested with `^0.5.0`.
 
-2. **At least one peer driver beyond Claude**, for the diversity benefit.
-   Each is optional; the more you install, the better the council.
+2. **At least one peer driver besides Claude**, for the diversity
+   benefit. Each is optional; install whichever you want as council
+   members.
 
    | Driver | Install | Auth |
    |---|---|---|
-   | `claude-code` | already on PATH if Claude Code is installed | inherits Claude Code's session auth |
+   | `claude-code` | already on PATH if Claude Code is installed | inherits Claude Code session auth |
    | `codex` | `npm i -g @openai/codex` | `codex login` (one time) |
-   | `gemini` | install [Google's `gemini` CLI](https://github.com/google-gemini/gemini-cli) | export `GEMINI_API_KEY` (or use Vertex / GCA) |
-   | `ollama` | install [Ollama](https://ollama.com), run `ollama serve`, `ollama pull qwen2.5-coder:7b` | none — fully local |
+   | `gemini` | [Google's `gemini` CLI](https://github.com/google-gemini/gemini-cli) | export `GEMINI_API_KEY` (or Vertex / GCA) |
+   | `ollama` | [Ollama](https://ollama.com); run `ollama serve`; `ollama pull qwen2.5-coder:7b` | none — fully local |
 
-   Cordyceps probes which of these are reachable on session start; the
-   plugin builds the council panel from whatever's available.
+   Cordyceps probes which of these are reachable on every session
+   start; the plugin builds whatever council the user asks for from
+   the available drivers.
 
 ## Install (the plugin)
 
-Once cordyceps is installed, register this repo as a marketplace and
-install the plugin from it:
-
 ```text
 /plugin marketplace add ellyseum/claude-cordyceps
-/plugin install claude-cordyceps
+/plugin install cordy
 ```
 
 Reload plugins (or restart your session). On the next session start,
-the plugin's preflight script runs `cordy doctor` and writes a small
-status file the `peers` skill consults when activated.
+the plugin's preflight runs `cordy doctor` + `cordy --ephemeral
+drivers --json` and caches the result. The skill reads that cache
+when activated.
 
 For local development:
 
@@ -71,30 +78,41 @@ claude --plugin-dir .
 
 ## Use
 
-Trigger phrases (case-insensitive, anywhere in your message):
+The plugin works two ways. Both are first-class.
+
+### 1. Natural-language activation
+
+Just ask Claude. The skill activates on phrases like:
 
 - "consult peers" / "consult with peers"
-- "spawn council" / "convene council"
-- "code review with peers" / "peer review"
+- "spawn council" / "convene council" / "ask the panel"
+- "review this with peers" / "code review with peers" / "peer review"
+- "brainstorm with peers" / "brainstorm with multiple LLMs"
+- "plan review" / "critique my plan with peers"
+- "second opinion" / "red team this"
+- "what would <model> think about this"
 
-Soft cues:
+Or any unambiguous request for cross-model input. The skill picks the
+shape (single peer query, silo'd panel + chair, adversarial pair,
+brainstorm panel, tiered escalation, meta-review) that fits.
 
-- "what would Codex think about this"
-- "review this with peers"
-- "second opinion on <file>"
+### 2. Slash command
 
-Or use the deterministic slash command:
+Free-form passthrough — describe what you want; the skill handles the
+rest:
 
 ```text
-/peers review src/core/bus.ts
-/peers diff
-/peers diff --staged
-/peers what would the panel think of this design
+/cordy:peers review src/core/bus.ts
+/cordy:peers brainstorm names for an open-source agent harness
+/cordy:peers critique my migration plan: [paste plan]
+/cordy:peers fact-check "Postgres is faster than SQLite for embedded use"
+/cordy:peers what would Codex and Gemini think of this design?
+/cordy:peers diff --staged
+/cordy:peers do a peer review on the diff vs main
 ```
 
-When a phrase matches, the `peers` skill activates. Claude reads the
-preflight context, picks the right `cordy council` subcommand, runs it,
-and presents the chair's synthesis.
+The slash command is especially useful for testing or when the
+natural-language triggers feel like overreach.
 
 ## How it works
 
@@ -112,45 +130,46 @@ and presents the chair's synthesis.
    ┌─────────────────────────────────────────────────┐
    │  Claude Code session (with plugin loaded)        │
    │                                                  │
-   │  user: "consult peers on src/foo.ts"             │
+   │  user: "spawn council on this plan: …"           │
    │       │                                          │
    │       ▼                                          │
-   │  skill activates → reads preflight.json          │
+   │  peers skill activates → reads preflight cache   │
    │       │                                          │
    │       ▼                                          │
-   │  cordy council review src/foo.ts                 │
-   │    --panel codex,gemini,claude:sonnet,claude:opus│
-   │    --chair codex --json                          │
+   │  picks the right shape:                          │
+   │   ▸ council review/diff if a file/diff matches   │
+   │   ▸ otherwise spawn N peers manually with the    │
+   │     same prompt + parallel send + synthesize     │
    │       │                                          │
    │       ▼                                          │
-   │  presents chair's verdict + minority opinions    │
+   │  presents the verdict + minority opinions        │
    └─────────────────────────────────────────────────┘
 ```
 
-The plugin owns nothing about agent orchestration — it's a thin adapter
-that maps natural-language triggers to `cordy council` subcommands and
-hands the user the result. All the actual peer-spawning, parallel I/O,
-chair synthesis, chunking, error handling, and cleanup live in cordy
-itself, so feature improvements in cordy ship to plugin users for free.
+The plugin owns nothing about agent orchestration — it teaches Claude
+to drive `cordy`'s subcommands and primitives. All actual peer
+spawning, parallel I/O, chair synthesis, chunking, error handling, and
+cleanup live in cordyceps itself, so feature improvements upstream
+ship to plugin users for free.
 
 ## Configuration
 
 None required for v0.1.0. The plugin reads cordy's own driver probes
 on every session start — no plugin-side config to keep in sync.
 
-Future versions may add `~/.config/claude-cordyceps/config.json` for
-default panel preferences, chair preference, etc. For now, the skill
-picks reasonable defaults from the available drivers.
+Future versions may add a config file for default panel preferences,
+chair preference, etc. For now the skill picks reasonable defaults
+from whatever drivers are available.
 
 ## Limitations
 
 - **Cordyceps is pre-1.0**, so cordy CLI surfaces may evolve. The
   plugin is pinned to a tested cordy range and warns on mismatch.
-- **The driver probe runs `cordy --ephemeral drivers --json`** at every
-  session start. That spins a transient daemon and probes each
-  installed coding CLI; on a warm machine it's a few seconds, on a
-  cold start with several drivers installed it can take longer. The
-  hook timeout is 30s; if you hit it consistently, file an issue.
+- **Driver probe overhead.** The preflight runs
+  `cordy --ephemeral drivers --json` once per session, which spins a
+  transient daemon and probes each installed coding CLI. On a warm
+  machine that's a few seconds; on a cold start with multiple drivers
+  installed it can take longer. The hook timeout is 30s.
 - **No telemetry**, no usage tracking, nothing leaves your machine
   except the actual prompts sent to whichever peer LLMs you've
   configured.

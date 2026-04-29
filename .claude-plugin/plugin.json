@@ -1,5 +1,5 @@
 {
-  "name": "claude-cordyceps",
+  "name": "cordy",
   "version": "0.1.0",
   "description": "Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, and blind-spot scans via the @ellyseum/cordyceps harness.",
   "author": {

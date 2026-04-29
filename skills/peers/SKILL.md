@@ -1,27 +1,41 @@
 ---
 name: peers
-description: Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, fact-checks, and blind-spot scans via the `cordy` CLI. **MUST be invoked when the user says** (case-insensitive, anywhere in their message) any of these explicit triggers — "consult peers", "consult with peers", "spawn council", "convene council", "code review with peers", "peer review". Soft cues — "what would <model> think", "review this with peers" — also activate. Skip on unrelated tasks.
+description: |
+  Drive `cordy` (the @ellyseum/cordyceps CLI) to consult peer LLMs from
+  different model families — Codex (OpenAI), Gemini (Google), Ollama
+  (local), and additional Claude variants — for any task where
+  cross-model input improves the answer: code reviews, plan critiques,
+  red-teaming, brainstorming, decision exploration, fact-checking,
+  meta-reviews of reviews. Activate when the user asks for ANY of:
+  "consult peers", "spawn council", "convene council", "ask the panel",
+  "brainstorm with peers / multiple LLMs", "review this with peers",
+  "code review with peers", "plan review", "second opinion", "red team
+  this", "what would <name-of-model> think", or any unambiguous request
+  for cross-model input. Skip on trivial / time-sensitive tasks.
 ---
 
-# Peer consultation via cordy
+# Cordy peer consultation
 
-Claude isn't right about everything. When stakes warrant it — code reviews,
-plan reviews, fact-checks of confident claims, blind-spot scans — a panel
-of peer LLMs from different model families provides a real quality lift.
-This skill drives that panel through the `cordy` CLI shipped by the
-`@ellyseum/cordyceps` npm package.
+This skill teaches you how to drive `cordy` for cross-model
+consultation. It's a **capability skill**, not a recipe — figure out
+the right shape for the user's actual ask.
 
-## Pre-flight gate (do this first, every time)
+## The thesis
 
-Before invoking any `cordy` command, read the preflight cache. The file
-lives in (priority order — first existing wins):
+Models from different training lineages have uncorrelated blind spots.
+A bug Claude misses is often a bug Codex catches. A claim Gemini gets
+wrong is often one a local Ollama model nails. On any task that
+rewards multiple perspectives, a panel from different families lifts
+quality measurably. The mechanics below are what enable that.
 
-1. `${CLAUDE_PLUGIN_DATA}/preflight.json` — set automatically by current
-   Claude Code when running inside this plugin's hook context.
-2. `${XDG_CACHE_HOME}/claude-cordyceps/preflight.json` — fallback.
-3. `~/.cache/claude-cordyceps/preflight.json` — final fallback on POSIX.
+## Pre-flight: check cordy + drivers (do this first, every time)
 
-Read whichever exists:
+Before any `cordy` invocation, read the preflight cache. Path priority
+(first existing wins):
+
+1. `${CLAUDE_PLUGIN_DATA}/preflight.json`
+2. `${XDG_CACHE_HOME}/claude-cordyceps/preflight.json`
+3. `~/.cache/claude-cordyceps/preflight.json`
 
 ```bash
 for p in \
@@ -32,159 +46,146 @@ for p in \
 done
 ```
 
-If none exists (e.g. preflight failed or the session started before the
-plugin loaded), fall back to running the probe inline: `cordy --ephemeral drivers --json`.
-
-The file's shape:
+Shape:
 
 ```json
 {
-  "cordy": { "installed": true, "version": "0.5.0" },
-  "drivers": [
-    { "id": "claude-code", "available": true,  "compat": "supported" },
-    { "id": "codex",       "available": true,  "compat": "supported" },
-    { "id": "gemini",      "available": false },
-    { "id": "ollama",      "available": true,  "compat": "supported" }
-  ]
+  "cordy":   { "installed": true, "version": "0.5.0" },
+  "drivers": [{ "id": "codex", "available": true, "compat": "supported" }, ...]
 }
 ```
 
-### If `cordy.installed === false`
+If no cache exists, probe inline: `cordy --ephemeral drivers --json`.
 
-Tell the user `cordy` is not installed. Provide the install command:
+**If `cordy.installed === false`:** tell the user it's missing,
+provide `npm i -g @ellyseum/cordyceps`, and **ask permission before
+running it**. Some users are on locked-down machines or have policies
+against global npm installs.
 
-```
-npm i -g @ellyseum/cordyceps
-```
+**If no drivers `available`:** point the user at the README's
+per-driver setup section.
 
-**Ask permission before running it.** Never auto-install on the user's
-behalf. Some users are on locked-down machines or have policies against
-global npm installs. After they confirm, run the install via Bash, then
-re-run this skill.
+## What cordy gives you
 
-### If no drivers are `available`
+Cordy is a local daemon plus CLI. Two surfaces:
 
-Tell the user no peer drivers are reachable. Mention the per-driver
-prerequisites from the README:
+- **High-level subcommands** that encapsulate finished workflows.
+  Today there are two: `cordy council review <path>` (silo'd file
+  review with chair synthesis) and `cordy council diff [base]`
+  (same, for git diffs, with `--staged` and `--scope` modifiers).
+  When the user's intent maps to one of these, **use it** — don't
+  re-implement.
 
-- `codex` → `npm i -g @openai/codex` then `codex login`
-- `gemini` → install Google's `gemini` CLI; export `GEMINI_API_KEY`
-- `ollama` → install Ollama, run `ollama serve`, pull a model
-- `claude-code` → already on PATH if Claude Code is installed
+- **Low-level primitives** for everything else:
+  - `cordy spawn <driver> --name <id> [--mode=exec] [--model <m>]`
+  - `cordy send <id> "<prompt>" --timeout <s>`
+  - `cordy list` / `cordy state <id>`
+  - `cordy kill <id>`
 
-### If only one driver is available
+Drivers are addressed by id (e.g. `codex`, `gemini`, `ollama`,
+`claude-code`) or short alias (`cx`, `gm`, `ol`, `claude`). For
+Claude, you can pick a model with `--model sonnet` / `--model opus`,
+or use the panel-string shorthand `claude:sonnet`.
 
-The peer-consultation value is heterogeneity. With one driver, you'd be
-asking the same model family for a second opinion. Tell the user this
-and offer to either (a) proceed anyway with reduced diversity, or (b)
-suggest they install one of the others first.
+Use `--mode=exec` whenever possible — much cleaner output than PTY
+mode, no TUI parsing surprises.
 
-## Map intent to a `cordy council` invocation
+## Common shapes (use as ingredients, not recipes)
 
-Cordyceps already ships the multi-reviewer + chair-synthesis flow as
-first-class subcommands. **Do not re-implement spawn / send / kill — call
-the subcommand.**
+These are **shapes**, not prescribed flows. Pick what fits the user's
+ask; combine them; deviate as needed.
 
-| User intent | Command |
-|---|---|
-| "Review this file: <path>" | `cordy council review <path>` |
-| "Review this code" (no path given — ask, or use the diff) | `cordy council diff` |
-| "Review my changes" / "review my uncommitted work" | `cordy council diff` |
-| "Review the staged changes" | `cordy council diff --staged` |
-| "Review my branch against main" | `cordy council diff main..HEAD` |
-| "Review changes in <dir>" | `cordy council diff --scope <dir>` |
-| Generic "consult peers about <topic>" with no file in mind | spawn one peer of each available family with the same prompt; synthesize manually (rarer path; see "Free-form consultation" below) |
+- **Single peer query.** One spawn, one send, one kill. For "ask
+  Codex/Gemini/Ollama what they think about X" with no synthesis
+  needed.
 
-## Build flags from the preflight context
+- **Silo'd panel + chair.** N peers review the same input
+  independently (no peer sees another's output), then a chair agent
+  synthesizes findings into a unified answer. For code review and
+  plan critique, `cordy council review` / `cordy council diff` ship
+  this. For non-file targets (a plan written in chat, a design
+  document) you do the orchestration manually with the primitives —
+  parallel sends to siloed agents, then ask a chair to synthesize.
 
-- **`--panel`**: comma-separated driver list. Default panel = the
-  drivers where `available: true`, with at most one driver per family
-  (claude / codex / gemini / ollama). If two Claude models are needed,
-  use `claude:sonnet,claude:opus`.
-- **`--chair`**: who synthesizes. Prefer `codex` (cleanest exec output)
-  if available, else `claude:opus`, else `claude:sonnet`, else any
-  available driver.
-- **`--timeout`**: 600 (seconds) is a reasonable default for a real
-  council on a non-trivial file. Bump to 900 for large diffs.
+- **Adversarial pair.** Two peers, opposing roles ("argue FOR X" /
+  "argue AGAINST X"). For decision exploration. You synthesize the
+  trade-offs.
 
-Example invocation:
+- **Divergent panel.** Same prompt to N peers, no chair. For
+  brainstorming. Cluster the responses; surface the variety.
+
+- **Tiered escalation.** Cheap-first (local Ollama), escalate to
+  cloud peers only when the answer is uncertain. For high-volume
+  fact-checks.
+
+- **Meta-review.** Spawn a peer and feed it another peer's output as
+  input ("Reviewer A said X about <file>. Do you agree? What did they
+  miss?"). High signal — the second peer's critique often surfaces
+  what the first AND you missed.
+
+## Building the invocation
+
+Whichever shape you pick, build cordy flags from the preflight context:
+
+- **Panel**: pick from drivers where `available: true`. Aim for
+  cross-family diversity (one of: codex, gemini, ollama; plus one or
+  two Claude variants). Two Claude models (sonnet + opus) is fine
+  when stakes are high — they catch different things despite shared
+  lineage.
+- **Chair** (when synthesizing): prefer `codex` for cleanest exec
+  output. Fall back to `claude:opus` → `claude:sonnet`. Avoid Ollama
+  as chair — synthesis is the place local models tend to drop quality.
+- **Timeout**: ~300s for a single peer; 600s for a council on a real
+  file or diff; 900s for large content with chunking.
+- **`--json`**: when you want to consume per-peer output structured.
+  When you want to print the chair's verdict directly, omit it.
+
+## Spawning concurrent peers safely (low-level patterns)
+
+When the high-level subcommands don't fit:
+
+- **Unique agent names per task.** Prefix with a session-scoped id
+  (`PFX=task-$$`) so concurrent invocations don't collide.
+- **Send in parallel via background subshells + `wait`** (or the Bash
+  tool's `run_in_background` parameter for proper tracking).
+- **Always kill spawned agents when done**, even on error paths.
 
 ```bash
-cordy council review src/core/bus.ts \
-  --panel codex,gemini,claude:sonnet,claude:opus \
-  --chair codex \
-  --timeout 600 \
-  --json
+PFX=task-$$
+for d in codex gemini claude:opus; do
+  cordy spawn "$d" --name "$PFX-$d" --mode=exec
+done
+for d in codex gemini claude:opus; do
+  ( cordy send "$PFX-$d" "$PROMPT" --timeout 600 > "/tmp/$PFX-$d.txt" ) &
+done
+wait
+# ... read each output, synthesize ...
+for d in codex gemini claude:opus; do cordy kill "$PFX-$d"; done
 ```
 
-`--json` gives you structured per-reviewer findings + the chair's
-synthesis. The chair's markdown is the user-facing verdict; the
-per-reviewer JSON is for transparency if asked.
+## Failure modes
 
-## Present the verdict
-
-After the command returns:
-
-1. Print the chair's synthesis as the primary answer.
-2. Note any reviewers that errored or timed out (cordy includes this in
-   the JSON). Don't hide failures.
-3. If a reviewer disagreed with the synthesis, surface the disagreement
-   — minority opinions are often where the real insight is.
-
-## Free-form consultation (no file)
-
-If the user just wants peer takes on a non-file question (e.g., "what
-would Codex think about this design"), use the manual flow:
-
-```bash
-cordy spawn codex --name ask-codex --mode=exec
-cordy send ask-codex "<question>" --timeout 300
-cordy kill ask-codex
-```
-
-Repeat for each peer; synthesize yourself. Always kill spawned agents
-when done.
+- **Driver auth failure.** Cordy emits a clear error; surface it.
+  Tell the user what env var or login the failing driver needs.
+- **Timeout.** Bump `--timeout`, shrink the prompt, or use cordy's
+  built-in chunking (in `council review`).
+- **Peers disagree.** Don't collapse to majority — the minority
+  opinion is often where the real insight is. Surface the
+  disagreement.
+- **All available drivers same family.** Diversity benefit is
+  reduced. Tell the user; offer to proceed or pause for them to
+  install another driver.
 
 ## Anti-patterns
 
-- **Don't activate on small chitchat.** "Sounds good" is not a request
-  for peer consultation.
-- **Don't auto-install cordy.** Permission first, every time.
-- **Don't write to `~/.cordyceps/`.** That's cordy's own state directory.
-- **Don't burn an Ollama call when faster options are available** unless
-  the user specifically asked for cheap local reasoning.
-- **Don't fabricate peer responses.** If a peer errored or timed out,
-  say so.
-
-## Examples
-
-**Code review of a file:**
-
-```
-User: consult peers on src/core/bus.ts
-
-You:
-  [read preflight, see drivers: codex, gemini, claude:sonnet, ollama]
-  cordy council review src/core/bus.ts --panel codex,gemini,claude:sonnet --chair codex --timeout 600 --json
-  [present chair's verdict + minority opinions]
-```
-
-**Spawn council on the diff:**
-
-```
-User: spawn council on my uncommitted changes
-
-You:
-  cordy council diff --panel codex,gemini,claude:opus --chair codex --timeout 600 --json
-  [present verdict]
-```
-
-**Cordy not installed:**
-
-```
-User: consult peers
-
-You: cordy isn't installed on this machine. To enable peer consultation, run:
-       npm i -g @ellyseum/cordyceps
-     Want me to run that for you? (yes/no)
-```
+- Don't activate on chitchat. "Sounds good" / "that works" are not
+  consult requests.
+- Don't auto-install `cordy` or any driver CLI without permission.
+- Don't write to `~/.cordyceps/` — that's cordy's own state dir. Use
+  `${CLAUDE_PLUGIN_DATA}` or `~/.cache/claude-cordyceps/`.
+- Don't fabricate peer responses. If a peer errored or timed out,
+  say so plainly.
+- Don't burn an Ollama call when a faster cloud peer is available
+  unless the user specifically asked for cheap / local.
+- Don't re-implement what cordy ships. If `cordy council diff`
+  exists, use it instead of writing a manual diff-review loop.

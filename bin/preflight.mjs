@@ -79,8 +79,12 @@ function probeCordy() {
   // from `cordy doctor` separately.
   const r = spawnSync("cordy", ["help"], { ...SPAWN_OPTS, timeout: 4000 });
   if (r.error) {
+    // Distinguish "not installed" (ENOENT) from "installed but couldn't
+    // run" (EACCES, EPERM, exec policy, etc.). The second case shouldn't
+    // trigger the install nudge — that misleads users who already have
+    // cordy but face a permission/policy issue.
     if (r.error.code === "ENOENT") return { installed: false };
-    return { installed: false, error: r.error.message };
+    return { installed: true, version: "unknown", execError: `${r.error.code}: ${r.error.message}` };
   }
   // Prefer `cordy doctor`'s "Health: ✓ <version>" line. Skip if no daemon
   // — version stays "unknown", which is fine; the binary is detectable.
@@ -145,6 +149,17 @@ function main() {
     return;
   }
 
+  if (cordy.execError) {
+    // Binary present but can't be executed (EACCES, EPERM, etc.).
+    status.drivers = [];
+    writeStatus(status);
+    emit(
+      `claude-cordyceps: \`cordy\` is installed but couldn't be executed (${cordy.execError}). ` +
+        `Check file permissions or the user's shell/exec policy. The peers skill won't work until this is resolved.`,
+    );
+    return;
+  }
+
   const probe = probeDrivers();
   if (!probe.ok) {
     status.driverProbeError = probe.error;
@@ -191,7 +206,19 @@ function main() {
 try {
   main();
 } catch (err) {
-  // Last-resort safety net — never block startup.
+  // Last-resort safety net — never block startup. Write an explicit
+  // failure status so the skill doesn't read a stale-but-valid cache
+  // from a previous successful run.
+  try {
+    writeStatus({
+      schemaVersion: 1,
+      ts: new Date().toISOString(),
+      testedRange: TESTED_RANGE,
+      cordy: { installed: false },
+      drivers: [],
+      preflightError: err.message,
+    });
+  } catch { /* ignore */ }
   emit(`claude-cordyceps: preflight error: ${err.message}`);
 }
 process.exit(0);

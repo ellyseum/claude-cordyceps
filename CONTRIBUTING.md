@@ -34,7 +34,7 @@ Claude Code session:
 
 - **Trigger phrase activation:** type "spawn council on README.md" and
   confirm the `peers` skill activates and runs `cordy council review`.
-- **Slash command:** `/peers diff` should run `cordy council diff` and
+- **Slash command:** `/cordy:peers diff` should run `cordy council diff` and
   return a synthesized verdict.
 - **Missing-cordy graceful fallback:** temporarily rename `cordy` (or
   test on a machine without it) and confirm the preflight nudges
@@ -52,8 +52,8 @@ Claude Code session:
 
 bin/preflight.mjs          # SessionStart hook payload
 hooks/hooks.json           # registers preflight on SessionStart
-skills/peers/SKILL.md      # the activation logic
-commands/peers.md          # /peers slash command
+skills/cordy:peers/SKILL.md      # the activation logic
+commands/cordy:peers.md          # /cordy:peers slash command
 ```
 
 ## Code style
@@ -65,7 +65,7 @@ stick to Node stdlib in `bin/preflight.mjs`.
 ## What goes where
 
 - **Activation triggers, intent → command mapping, presenting verdicts:**
-  inside `skills/peers/SKILL.md`. This is the prose Claude reads when
+  inside `skills/cordy:peers/SKILL.md`. This is the prose Claude reads when
   the skill activates.
 - **Detect cordy, probe drivers, build the status file:** inside
   `bin/preflight.mjs`. Always exit 0; never block session startup.
