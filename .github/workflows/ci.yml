@@ -53,4 +53,28 @@ jobs:
           echo "$OUTPUT" | grep -q "npm i -g @ellyseum/cordyceps" || (echo "missing install nudge"; exit 1)
           # Must have written the status file
           test -f /tmp/ccp-data/preflight.json || (echo "preflight.json not written"; exit 1)
+          # Status file must record installed:false
+          node -e "const s=require('/tmp/ccp-data/preflight.json'); if (s.cordy.installed !== false) { console.error('expected installed=false'); process.exit(1) }"
           echo "preflight degraded-path smoke OK"
+
+      - name: Install cordyceps
+        run: npm i -g @ellyseum/cordyceps
+
+      - name: Smoke-test preflight (cordy installed)
+        run: |
+          mkdir -p /tmp/ccp-data2
+          # No drivers installed in CI — preflight should still succeed,
+          # detect cordy, and write a structurally valid status file.
+          # stdout may be silent (happy path with all drivers) or contain
+          # a "no drivers available" nudge; either way the file matters.
+          CLAUDE_PLUGIN_DATA=/tmp/ccp-data2 node bin/preflight.mjs || true
+          test -f /tmp/ccp-data2/preflight.json || (echo "preflight.json not written"; exit 1)
+          # Must record cordy.installed = true and have a drivers array
+          node -e "
+            const s = require('/tmp/ccp-data2/preflight.json');
+            if (s.cordy.installed !== true) { console.error('expected installed=true, got', s.cordy); process.exit(1); }
+            if (!Array.isArray(s.drivers)) { console.error('expected drivers to be an array'); process.exit(1); }
+            console.log('cordy version:', s.cordy.version);
+            console.log('drivers:', s.drivers.map(d => d.id + '=' + d.available).join(', '));
+          "
+          echo "preflight happy-path smoke OK"

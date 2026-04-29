@@ -13,13 +13,27 @@ This skill drives that panel through the `cordy` CLI shipped by the
 
 ## Pre-flight gate (do this first, every time)
 
-Before invoking any `cordy` command, read the preflight cache:
+Before invoking any `cordy` command, read the preflight cache. The file
+lives in (priority order — first existing wins):
+
+1. `${CLAUDE_PLUGIN_DATA}/preflight.json` — set automatically by current
+   Claude Code when running inside this plugin's hook context.
+2. `${XDG_CACHE_HOME}/claude-cordyceps/preflight.json` — fallback.
+3. `~/.cache/claude-cordyceps/preflight.json` — final fallback on POSIX.
+
+Read whichever exists:
 
 ```bash
-cat "$CLAUDE_PLUGIN_DATA/preflight.json" 2>/dev/null
+for p in \
+  "${CLAUDE_PLUGIN_DATA:+$CLAUDE_PLUGIN_DATA/preflight.json}" \
+  "${XDG_CACHE_HOME:+$XDG_CACHE_HOME/claude-cordyceps/preflight.json}" \
+  "$HOME/.cache/claude-cordyceps/preflight.json"; do
+  [ -n "$p" ] && [ -f "$p" ] && cat "$p" && break
+done
 ```
 
-(`CLAUDE_PLUGIN_DATA` is set automatically by Claude Code for this plugin.)
+If none exists (e.g. preflight failed or the session started before the
+plugin loaded), fall back to running the probe inline: `cordy --ephemeral drivers --json`.
 
 The file's shape:
 

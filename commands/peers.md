@@ -1,6 +1,6 @@
 ---
-name: peers
-description: Convene a panel of peer LLMs (Claude variants, Codex, Gemini, Ollama) to review a file, diff, or question. Deterministic entrypoint to the `peers` skill.
+description: Convene a panel of peer LLMs (Claude variants, Codex, Gemini, Ollama) to review a file, diff, or free-form question — deterministic entrypoint to the `peers` skill.
+argument-hint: "[review <path> | diff [base] [--staged] | <free-form question>]"
 ---
 
 You have been asked to run the `peers` skill via the `/peers` slash

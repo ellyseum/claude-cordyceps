@@ -15,9 +15,26 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { homedir } from "node:os";
 
 const NPM_INSTALL = "npm i -g @ellyseum/cordyceps";
 const TESTED_RANGE = "^0.5.0"; // pinned tested cordy range
+
+/**
+ * Resolve the directory to write preflight.json into.
+ *   1. ${CLAUDE_PLUGIN_DATA} when Claude Code sets it for this plugin
+ *      (the canonical, persistent state dir).
+ *   2. ${XDG_CACHE_HOME}/claude-cordyceps   (fallback for older Claude Code
+ *      versions or non-plugin invocations).
+ *   3. ~/.cache/claude-cordyceps             (final fallback on POSIX).
+ *
+ * The skill is documented to read from this same priority order.
+ */
+function statusDir() {
+  if (process.env.CLAUDE_PLUGIN_DATA) return process.env.CLAUDE_PLUGIN_DATA;
+  if (process.env.XDG_CACHE_HOME) return join(process.env.XDG_CACHE_HOME, "claude-cordyceps");
+  return join(homedir(), ".cache", "claude-cordyceps");
+}
 
 function emit(additionalContext) {
   // Single-line JSON; Claude Code parses stdout as the hook payload.
@@ -38,13 +55,13 @@ function silent() {
 }
 
 function writeStatus(status) {
-  const dir = process.env.CLAUDE_PLUGIN_DATA;
-  if (!dir) return; // Older Claude Code versions may not set this; skip silently.
+  const dir = statusDir();
   try {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "preflight.json"), JSON.stringify(status, null, 2));
-  } catch {
-    // Non-fatal — preflight should never block a session.
+    return { ok: true, path: join(dir, "preflight.json") };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 }
 
@@ -118,11 +135,12 @@ function main() {
 
   if (!cordy.installed) {
     status.drivers = [];
-    writeStatus(status);
+    const w = writeStatus(status);
+    const tail = w.ok ? "" : `\n(Note: preflight cache write failed: ${w.error})`;
     emit(
       `claude-cordyceps: \`cordy\` binary not on PATH. Peer-LLM consultation is unavailable until the user installs it.\n\n` +
         `Install (do NOT run without permission): \`${NPM_INSTALL}\`\n\n` +
-        `If the user invokes the \`peers\` skill ("consult peers", "spawn council"), tell them cordy is missing and ask permission before running the install command.`,
+        `If the user invokes the \`peers\` skill ("consult peers", "spawn council"), tell them cordy is missing and ask permission before running the install command.${tail}`,
     );
     return;
   }
@@ -138,10 +156,20 @@ function main() {
   }
 
   status.drivers = probe.drivers;
-  writeStatus(status);
+  const w = writeStatus(status);
 
   const available = probe.drivers.filter((d) => d.available);
   const labels = available.map((d) => d.id).join(", ") || "(none)";
+
+  // If we couldn't write the status file, the skill won't have a cache to
+  // consult — surface that as additionalContext so Claude can still operate.
+  if (!w.ok) {
+    emit(
+      `claude-cordyceps: cordy ${cordy.version} ready, drivers: ${labels}. ` +
+        `(Could not write preflight cache: ${w.error}. The \`peers\` skill will need to re-probe at activation time.)`,
+    );
+    return;
+  }
   // Quiet on the happy path: only emit when degraded. The skill reads
   // preflight.json directly when activated, so Claude doesn't need this
   // info every session.

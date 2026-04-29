@@ -49,22 +49,24 @@ reward it. This plugin makes it one trigger phrase away.
 
 ## Install (the plugin)
 
-Once cordyceps is installed:
+Once cordyceps is installed, register this repo as a marketplace and
+install the plugin from it:
 
 ```text
-/plugin install ellyseum/claude-cordyceps
+/plugin marketplace add ellyseum/claude-cordyceps
+/plugin install claude-cordyceps
 ```
 
-Then reload plugins (or restart your session). On the next session
-start, the plugin's preflight script runs `cordy doctor` and writes a
-small status file under the plugin's data directory. The `peers` skill
-reads that file when activated.
+Reload plugins (or restart your session). On the next session start,
+the plugin's preflight script runs `cordy doctor` and writes a small
+status file the `peers` skill consults when activated.
 
 For local development:
 
 ```bash
 git clone https://github.com/ellyseum/claude-cordyceps
-claude --plugin-dir ./claude-cordyceps
+cd claude-cordyceps
+claude --plugin-dir .
 ```
 
 ## Use
@@ -145,8 +147,10 @@ picks reasonable defaults from the available drivers.
 - **Cordyceps is pre-1.0**, so cordy CLI surfaces may evolve. The
   plugin is pinned to a tested cordy range and warns on mismatch.
 - **The driver probe runs `cordy --ephemeral drivers --json`** at every
-  session start. That spins a transient daemon for ~1 second; usually
-  unnoticeable, but if it's a problem on slow machines, file an issue.
+  session start. That spins a transient daemon and probes each
+  installed coding CLI; on a warm machine it's a few seconds, on a
+  cold start with several drivers installed it can take longer. The
+  hook timeout is 30s; if you hit it consistently, file an issue.
 - **No telemetry**, no usage tracking, nothing leaves your machine
   except the actual prompts sent to whichever peer LLMs you've
   configured.
