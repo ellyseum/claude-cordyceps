@@ -1,0 +1,21 @@
+{
+  "name": "claude-cordyceps",
+  "version": "0.1.0",
+  "description": "Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, and blind-spot scans via the @ellyseum/cordyceps harness.",
+  "author": {
+    "name": "Ellyseum",
+    "email": "jocelyn@ellyseum.dev"
+  },
+  "repository": "https://github.com/ellyseum/claude-cordyceps",
+  "homepage": "https://github.com/ellyseum/claude-cordyceps#readme",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "plugin",
+    "llm",
+    "code-review",
+    "agents",
+    "peer-review",
+    "cordyceps"
+  ]
+}

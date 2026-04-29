@@ -1,0 +1,13 @@
+{
+  "name": "claude-cordyceps",
+  "owner": {
+    "name": "Ellyseum",
+    "email": "jocelyn@ellyseum.dev"
+  },
+  "plugins": [
+    {
+      "name": "claude-cordyceps",
+      "source": "."
+    }
+  ]
+}

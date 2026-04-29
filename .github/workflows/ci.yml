@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax-check preflight.mjs
+        run: node --check bin/preflight.mjs
+
+      - name: Validate JSON files
+        run: |
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json; do
+            echo "validating $f"
+            node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
+          done
+
+      - name: Verify required files exist
+        run: |
+          for f in LICENSE README.md SECURITY.md CHANGELOG.md \
+                   .claude-plugin/plugin.json .claude-plugin/marketplace.json \
+                   hooks/hooks.json bin/preflight.mjs \
+                   skills/peers/SKILL.md commands/peers.md; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required file: $f" >&2
+              exit 1
+            fi
+          done
+          echo "All required files present"
+
+      - name: Smoke-test preflight (no cordy installed)
+        run: |
+          # cordy isn't on the runner — preflight should detect that and exit 0
+          # with a helpful additionalContext payload.
+          mkdir -p /tmp/ccp-data
+          OUTPUT=$(CLAUDE_PLUGIN_DATA=/tmp/ccp-data node bin/preflight.mjs)
+          echo "stdout: $OUTPUT"
+          # Must be valid JSON
+          echo "$OUTPUT" | node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))"
+          # Must include the install nudge
+          echo "$OUTPUT" | grep -q "npm i -g @ellyseum/cordyceps" || (echo "missing install nudge"; exit 1)
+          # Must have written the status file
+          test -f /tmp/ccp-data/preflight.json || (echo "preflight.json not written"; exit 1)
+          echo "preflight degraded-path smoke OK"

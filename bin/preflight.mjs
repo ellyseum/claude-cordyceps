@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/**
+ * claude-cordyceps preflight — runs on Claude Code SessionStart.
+ *
+ * Detects the `cordy` CLI, asks it which drivers are usable, and emits a
+ * SessionStart hook payload so the host Claude Code session knows which
+ * peer LLMs are reachable for the `peers` skill.
+ *
+ * Cross-platform Node ESM. No third-party deps. Always exits 0 — a
+ * non-zero exit on a SessionStart hook just produces noisy logs without
+ * blocking startup, but exit 0 keeps the log clean and is the
+ * conventional choice.
+ */
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const NPM_INSTALL = "npm i -g @ellyseum/cordyceps";
+const TESTED_RANGE = "^0.5.0"; // pinned tested cordy range
+
+function emit(additionalContext) {
+  // Single-line JSON; Claude Code parses stdout as the hook payload.
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "SessionStart",
+        additionalContext,
+      },
+    }),
+  );
+  process.stdout.write("\n");
+}
+
+function silent() {
+  // Emit nothing — happy path stays quiet to avoid token noise per session.
+  // (The skill body still reads preflight.json from disk when activated.)
+}
+
+function writeStatus(status) {
+  const dir = process.env.CLAUDE_PLUGIN_DATA;
+  if (!dir) return; // Older Claude Code versions may not set this; skip silently.
+  try {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "preflight.json"), JSON.stringify(status, null, 2));
+  } catch {
+    // Non-fatal — preflight should never block a session.
+  }
+}
+
+function probeCordy() {
+  // Just check the binary is invokable; cordy 0.5.0 doesn't ship --version,
+  // so we use `help` (exit 0) as the existence probe and grab the version
+  // from `cordy doctor` separately.
+  const r = spawnSync("cordy", ["help"], {
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  if (r.error) {
+    if (r.error.code === "ENOENT") return { installed: false };
+    return { installed: false, error: r.error.message };
+  }
+  // Prefer `cordy doctor`'s "Health: ✓ <version>" line. Skip if no daemon
+  // — version stays "unknown", which is fine; the binary is detectable.
+  let version = "unknown";
+  const d = spawnSync("cordy", ["doctor"], { encoding: "utf8", timeout: 5000 });
+  if (d.status === 0) {
+    const m = (d.stdout || "").match(/Health:\s*[^\n]*?(\d+\.\d+\.\d+)/);
+    if (m) version = m[1];
+  }
+  return { installed: true, version };
+}
+
+function probeDrivers() {
+  // Use cordy's own probe — version-aware, auth-aware, server-reachability-
+  // aware. Don't re-implement with `command -v`.
+  // --ephemeral keeps this side-effect-free even if no daemon is running.
+  const r = spawnSync(
+    "cordy",
+    ["--ephemeral", "drivers", "--json"],
+    { encoding: "utf8", timeout: 15000 },
+  );
+  if (r.error || r.status !== 0) {
+    return { ok: false, error: (r.stderr || r.error?.message || "unknown").trim() };
+  }
+  try {
+    const drivers = JSON.parse(r.stdout);
+    return {
+      ok: true,
+      drivers: drivers.map((d) => ({
+        id: d.id,
+        version: d.version,
+        modes: d.modes,
+        available: d.probe?.available === true,
+        compat: d.probe?.compat,
+        warnings: d.probe?.warnings ?? [],
+      })),
+    };
+  } catch (err) {
+    return { ok: false, error: `failed to parse cordy drivers --json: ${err.message}` };
+  }
+}
+
+function main() {
+  const cordy = probeCordy();
+  const status = {
+    schemaVersion: 1,
+    ts: new Date().toISOString(),
+    testedRange: TESTED_RANGE,
+    cordy,
+    drivers: [],
+  };
+
+  if (!cordy.installed) {
+    status.drivers = [];
+    writeStatus(status);
+    emit(
+      `claude-cordyceps: \`cordy\` binary not on PATH. Peer-LLM consultation is unavailable until the user installs it.\n\n` +
+        `Install (do NOT run without permission): \`${NPM_INSTALL}\`\n\n` +
+        `If the user invokes the \`peers\` skill ("consult peers", "spawn council"), tell them cordy is missing and ask permission before running the install command.`,
+    );
+    return;
+  }
+
+  const probe = probeDrivers();
+  if (!probe.ok) {
+    status.driverProbeError = probe.error;
+    writeStatus(status);
+    emit(
+      `claude-cordyceps: cordy ${cordy.version} found but driver probe failed (${probe.error}). The \`peers\` skill may not work until this is resolved.`,
+    );
+    return;
+  }
+
+  status.drivers = probe.drivers;
+  writeStatus(status);
+
+  const available = probe.drivers.filter((d) => d.available);
+  const labels = available.map((d) => d.id).join(", ") || "(none)";
+  // Quiet on the happy path: only emit when degraded. The skill reads
+  // preflight.json directly when activated, so Claude doesn't need this
+  // info every session.
+  if (available.length === 0) {
+    emit(
+      `claude-cordyceps: cordy ${cordy.version} present but no drivers are available. Install at least one of: claude-code, codex, gemini, ollama. See README for per-driver setup.`,
+    );
+    return;
+  }
+  if (available.length < 2) {
+    emit(
+      `claude-cordyceps: cordy ${cordy.version} ready. Only one driver available (${labels}); peer consultation works best with cross-family panels — consider installing one of codex / gemini / ollama for diversity.`,
+    );
+    return;
+  }
+  silent();
+}
+
+try {
+  main();
+} catch (err) {
+  // Last-resort safety net — never block startup.
+  emit(`claude-cordyceps: preflight error: ${err.message}`);
+}
+process.exit(0);

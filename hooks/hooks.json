@@ -1,0 +1,16 @@
+{
+  "description": "claude-cordyceps — preflight: detect cordy + drivers",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PLUGIN_ROOT}/bin/preflight.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

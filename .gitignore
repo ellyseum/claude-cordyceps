@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Editor droppings
+.idea/
+.vscode/
+*.swp
+
+# Local-only
+.context/
+*.local
