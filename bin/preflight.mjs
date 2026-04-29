@@ -21,19 +21,34 @@ const NPM_INSTALL = "npm i -g @ellyseum/cordyceps";
 const TESTED_RANGE = "^0.5.3"; // 0.5.3+ defaults Claude reviewers to exec mode (PTY parse-failed in council)
 
 /**
- * Resolve the directory to write preflight.json into.
- *   1. ${CLAUDE_PLUGIN_DATA} when Claude Code sets it for this plugin
- *      (the canonical, persistent state dir).
- *   2. ${XDG_CACHE_HOME}/claude-cordyceps   (fallback for older Claude Code
- *      versions or non-plugin invocations).
- *   3. ~/.cache/claude-cordyceps             (final fallback on POSIX).
+ * Resolve the directories to write preflight.json into.
  *
- * The skill is documented to read from this same priority order.
+ * IMPORTANT: We write to MULTIPLE locations because CLAUDE_PLUGIN_DATA is
+ * exported into the Claude Code harness's skill-text-injection scope but
+ * is NOT propagated into Bash tool subshells. So even though it's the
+ * canonical plugin-data dir, a skill's bash snippet running under the
+ * Bash tool doesn't see it. The shell-accessible XDG cache mirror is the
+ * fallback the skill's bash always finds.
+ *
+ *   1. ${CLAUDE_PLUGIN_DATA} when Claude Code sets it for this plugin
+ *      (canonical, cleaned up on plugin uninstall).
+ *   2. Always mirror to ${XDG_CACHE_HOME}/claude-cordyceps (or
+ *      ~/.cache/claude-cordyceps) — shell-discoverable, no env-var
+ *      propagation issues.
+ *
+ * The skill's preflight-read snippet probes both via env-var fallback
+ * chain.
  */
-function statusDir() {
-  if (process.env.CLAUDE_PLUGIN_DATA) return process.env.CLAUDE_PLUGIN_DATA;
-  if (process.env.XDG_CACHE_HOME) return join(process.env.XDG_CACHE_HOME, "claude-cordyceps");
-  return join(homedir(), ".cache", "claude-cordyceps");
+function statusDirs() {
+  const dirs = [];
+  if (process.env.CLAUDE_PLUGIN_DATA) {
+    dirs.push(process.env.CLAUDE_PLUGIN_DATA);
+  }
+  // Always include the shell-accessible XDG cache mirror.
+  const xdgRoot = process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache");
+  const xdgDir = join(xdgRoot, "claude-cordyceps");
+  if (!dirs.includes(xdgDir)) dirs.push(xdgDir);
+  return dirs;
 }
 
 function emit(additionalContext) {
@@ -55,14 +70,23 @@ function silent() {
 }
 
 function writeStatus(status) {
-  const dir = statusDir();
-  try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "preflight.json"), JSON.stringify(status, null, 2));
-    return { ok: true, path: join(dir, "preflight.json") };
-  } catch (err) {
-    return { ok: false, error: err.message };
+  const dirs = statusDirs();
+  const written = [];
+  const errors = [];
+  for (const dir of dirs) {
+    try {
+      mkdirSync(dir, { recursive: true });
+      const path = join(dir, "preflight.json");
+      writeFileSync(path, JSON.stringify(status, null, 2));
+      written.push(path);
+    } catch (err) {
+      errors.push(`${dir}: ${err.message}`);
+    }
   }
+  if (written.length === 0) {
+    return { ok: false, error: errors.join("; ") };
+  }
+  return { ok: true, paths: written };
 }
 
 // Windows ships npm globals as `cordy.cmd` / `cordy.ps1`. spawnSync without

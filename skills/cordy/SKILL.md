@@ -51,12 +51,17 @@ this skill.
 
 ## Pre-flight: check cordy + drivers (do this first, every time)
 
-Before any `cordy` invocation, read the preflight cache. Path priority
-(first existing wins):
+Before any `cordy` invocation, read the preflight cache. The plugin's
+SessionStart hook writes the cache to multiple locations — pick the
+first one that exists:
 
-1. `${CLAUDE_PLUGIN_DATA}/preflight.json`
-2. `${XDG_CACHE_HOME}/claude-cordyceps/preflight.json`
-3. `~/.cache/claude-cordyceps/preflight.json`
+1. `${CLAUDE_PLUGIN_DATA}/preflight.json` — canonical, only set inside
+   the Claude Code harness; **may not be exported to Bash subshells**,
+   so the env-var probe can return empty even when the file exists.
+2. `${XDG_CACHE_HOME}/claude-cordyceps/preflight.json` — XDG override.
+3. `~/.cache/claude-cordyceps/preflight.json` — always written as a
+   shell-accessible mirror; this is the fallback that always works
+   from a Bash subshell on POSIX.
 
 ```bash
 for p in \
@@ -67,7 +72,10 @@ for p in \
 done
 ```
 
-If no cache exists, probe inline: `cordy --ephemeral drivers --json`.
+If no cache file exists at any of those paths, probe inline:
+`cordy --ephemeral drivers --json`. (This means the SessionStart hook
+either hasn't run yet or failed silently — surface the inline-probe
+result and proceed.)
 
 ### Preflight status schema
 
