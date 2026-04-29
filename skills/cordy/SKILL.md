@@ -83,14 +83,14 @@ If no cache exists, probe inline: `cordy --ephemeral drivers --json`.
 }
 ```
 
-Decision tree — branch on whichever field is present:
+Decision tree — check fields in this order (first match wins):
 
 | State | Tell the user |
 |---|---|
-| `cordy.installed === false` | Cordy not on PATH. Install: `npm i -g @ellyseum/cordyceps`. **Ask permission before running it.** |
+| `preflightError` set | Preflight itself crashed (`<preflightError>`). The `cordy.installed` field is unreliable in this state — surface the message and ask the user to file an issue, then probe inline with `cordy --ephemeral drivers --json` to recover. |
 | `cordy.execError` set | Cordy is installed but couldn't be executed (`<execError>`). Likely a permissions or shell-policy issue; do NOT suggest reinstall. |
+| `cordy.installed === false` | Cordy not on PATH. Install: `npm i -g @ellyseum/cordyceps`. **Ask permission before running it.** |
 | `driverProbeError` set | Cordy ran but the driver probe failed (`<driverProbeError>`). Try `cordy doctor` for a clearer error. |
-| `preflightError` set | Preflight itself crashed (`<preflightError>`). Surface the message and ask the user to file an issue. |
 | `drivers` all `available: false` | No peer drivers reachable. List the README's per-driver setup steps. |
 | Some drivers available | Proceed; build the panel from `available: true` drivers. |
 
@@ -120,7 +120,9 @@ This is easy to get wrong. **Different commands accept different driver syntaxes
 | `cordy council --panel` / `--chair` | comma-separated list of `driver` or `driver:model` shorthand: `codex,gemini,claude:sonnet,claude:opus`. |
 
 **Don't** use `claude:opus` as the first arg to `cordy spawn` — that's
-council-only shorthand and will fail with "Unknown driver". Use
+council-only shorthand and will fail (cordy emits a generic
+"Internal error" without surfacing the parse failure, so the wrong-
+syntax cause isn't obvious from the message alone). Use
 `cordy spawn claude --mode=exec --model=opus` instead.
 
 `cordy spawn` flag form is `--key=value` (with `=`), per its

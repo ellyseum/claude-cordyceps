@@ -33,7 +33,7 @@ matrix, install at least two of: `codex`, `gemini`, `ollama`. Then in a
 Claude Code session:
 
 - **Trigger phrase activation:** type "spawn council on README.md" and
-  confirm the `peers` skill activates and runs `cordy council review`.
+  confirm the `cordy` skill activates and runs `cordy council review`.
 - **Slash command:** `/cordy diff` should run `cordy council diff` and
   return a synthesized verdict.
 - **Missing-cordy graceful fallback:** temporarily rename `cordy` (or

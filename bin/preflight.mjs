@@ -4,7 +4,7 @@
  *
  * Detects the `cordy` CLI, asks it which drivers are usable, and emits a
  * SessionStart hook payload so the host Claude Code session knows which
- * peer LLMs are reachable for the `peers` skill.
+ * peer LLMs are reachable for the `cordy` skill.
  *
  * Cross-platform Node ESM. No third-party deps. Always exits 0 — a
  * non-zero exit on a SessionStart hook just produces noisy logs without
