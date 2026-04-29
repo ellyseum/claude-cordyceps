@@ -1,0 +1,69 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify tag matches plugin.json + marketplace.json versions
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PLUGIN_VERSION=$(node -p "require('./.claude-plugin/plugin.json').version")
+          MKT_VERSION=$(node -p "require('./.claude-plugin/marketplace.json').plugins[0].version")
+          for pair in "plugin.json:$PLUGIN_VERSION" "marketplace.json:$MKT_VERSION"; do
+            file="${pair%:*}"
+            ver="${pair#*:}"
+            if [ "$ver" != "$TAG_VERSION" ]; then
+              echo "::error::$file version ($ver) does not match git tag ($TAG_VERSION)" >&2
+              exit 1
+            fi
+          done
+          echo "Tag $TAG_VERSION matches plugin.json + marketplace.json. OK."
+
+      - name: Validate plugin schema
+        run: |
+          npm i -g @anthropic-ai/claude-code
+          claude plugin validate .
+
+      - name: Extract changelog section for this version
+        id: changelog
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          # Pull lines between "## [X.Y.Z]" and the next "## " heading.
+          BODY=$(awk -v ver="$TAG_VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if [ -z "$BODY" ]; then
+            BODY="See CHANGELOG.md for details."
+          fi
+          {
+            echo 'body<<CHANGELOG_EOF'
+            echo "$BODY"
+            echo 'CHANGELOG_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "${{ steps.changelog.outputs.body }}" \
+            --verify-tag

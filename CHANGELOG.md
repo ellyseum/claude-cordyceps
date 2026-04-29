@@ -7,6 +7,32 @@ it hits `1.0.0`. Pre-1.0 minors may include breaking changes.
 
 ## [Unreleased]
 
+## [0.1.4] — 2026-04-29
+
+### Fixed
+- Preflight cache: `${CLAUDE_PLUGIN_DATA}` is exported into Claude Code's
+  skill-text-injection scope but is **not** propagated into Bash tool
+  subshells, so a skill bash snippet probing the env var returned empty
+  even when the canonical plugin-data dir was set. Preflight now writes
+  the cache to **both** `${CLAUDE_PLUGIN_DATA}` (canonical) and
+  `${XDG_CACHE_HOME:-$HOME/.cache}/claude-cordyceps` (shell-accessible
+  mirror) on every run, so the third fallback in the skill's bash
+  snippet always finds it. Skill prose now explains the gotcha.
+
+## [0.1.3] — 2026-04-29
+
+### Changed
+- Skill: new "Long-running councils — don't poll, don't monitor"
+  section. Codifies the right pattern: Bash `run_in_background: true`
+  + auto-notification, no Monitor stream (cordy buffers per-reviewer
+  output until all reviewers finish), no `tail`/`wc -c` polling, no
+  `sleep` loops.
+- Skill: new "Council reviewer modes — Claude defaults to exec"
+  section explaining cordy 0.5.3+ behavior and the rare PTY-override
+  path via JSON-RPC `council.review`.
+- Preflight: `TESTED_RANGE` bumped to `^0.5.3` (Claude reviewers in
+  council now default to exec mode upstream).
+
 ## [0.1.2] — 2026-04-29
 
 ### Changed
