@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "node ${CLAUDE_PLUGIN_ROOT}/bin/preflight.mjs",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }

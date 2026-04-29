@@ -48,14 +48,19 @@ function writeStatus(status) {
   }
 }
 
+// Windows ships npm globals as `cordy.cmd` / `cordy.ps1`. spawnSync without
+// `shell: true` won't resolve those PATH extensions on Windows, so we set
+// shell:true on win32 only — leaving POSIX behavior unchanged.
+const SPAWN_OPTS = {
+  encoding: "utf8",
+  shell: process.platform === "win32",
+};
+
 function probeCordy() {
   // Just check the binary is invokable; cordy 0.5.0 doesn't ship --version,
   // so we use `help` (exit 0) as the existence probe and grab the version
   // from `cordy doctor` separately.
-  const r = spawnSync("cordy", ["help"], {
-    encoding: "utf8",
-    timeout: 5000,
-  });
+  const r = spawnSync("cordy", ["help"], { ...SPAWN_OPTS, timeout: 4000 });
   if (r.error) {
     if (r.error.code === "ENOENT") return { installed: false };
     return { installed: false, error: r.error.message };
@@ -63,7 +68,7 @@ function probeCordy() {
   // Prefer `cordy doctor`'s "Health: ✓ <version>" line. Skip if no daemon
   // — version stays "unknown", which is fine; the binary is detectable.
   let version = "unknown";
-  const d = spawnSync("cordy", ["doctor"], { encoding: "utf8", timeout: 5000 });
+  const d = spawnSync("cordy", ["doctor"], { ...SPAWN_OPTS, timeout: 4000 });
   if (d.status === 0) {
     const m = (d.stdout || "").match(/Health:\s*[^\n]*?(\d+\.\d+\.\d+)/);
     if (m) version = m[1];
@@ -78,7 +83,7 @@ function probeDrivers() {
   const r = spawnSync(
     "cordy",
     ["--ephemeral", "drivers", "--json"],
-    { encoding: "utf8", timeout: 15000 },
+    { ...SPAWN_OPTS, timeout: 12000 },
   );
   if (r.error || r.status !== 0) {
     return { ok: false, error: (r.stderr || r.error?.message || "unknown").trim() };

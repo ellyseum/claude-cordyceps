@@ -1,5 +1,7 @@
 {
-  "name": "claude-cordyceps",
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ellyseum-claude-cordyceps",
+  "description": "Peer-LLM consultation as a Claude Code skill — wraps @ellyseum/cordyceps to spawn Codex, Gemini, Ollama, and Claude variants in parallel and synthesize their findings.",
   "owner": {
     "name": "Ellyseum",
     "email": "jocelyn@ellyseum.dev"
@@ -7,7 +9,13 @@
   "plugins": [
     {
       "name": "claude-cordyceps",
-      "source": "."
+      "description": "Consult peer LLMs (Claude variants, Codex, Gemini, Ollama) for code reviews, plan reviews, and blind-spot scans via @ellyseum/cordyceps.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Ellyseum",
+        "email": "jocelyn@ellyseum.dev"
+      },
+      "source": "./"
     }
   ]
 }
