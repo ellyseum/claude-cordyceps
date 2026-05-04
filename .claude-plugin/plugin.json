@@ -1,7 +1,7 @@
 {
   "name": "claude-cordyceps",
-  "version": "0.1.4",
-  "description": "Cross-model consultation as a Claude Code skill — drives `cordy` (the @ellyseum/cordyceps CLI) to spawn peer LLMs for code reviews, plan critiques, brainstorms, fact-checks, and any task that benefits from cross-family input.",
+  "version": "0.2.0",
+  "description": "Cross-model consultation and autonomous repo grinding as Claude Code skills wrapped around @ellyseum/cordyceps. `cordy` spawns peer LLMs (Codex, Gemini, Ollama, Claude variants) in parallel for code reviews, plan critiques, brainstorms, and cross-family fact-checks. `grinder` loops through user-defined work units (plan → council → revise → implement → test → diff council → commit) until done.",
   "author": {
     "name": "Ellyseum",
     "email": "jocelyn@ellyseum.dev"

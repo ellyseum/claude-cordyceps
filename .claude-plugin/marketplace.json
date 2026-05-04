@@ -5,13 +5,13 @@
     "email": "jocelyn@ellyseum.dev"
   },
   "metadata": {
-    "description": "Cross-model consultation as a Claude Code skill — wraps @ellyseum/cordyceps to spawn Codex, Gemini, Ollama, and Claude variants in parallel for code reviews, brainstorms, plan critiques, and any task that benefits from cross-family input."
+    "description": "Cross-model consultation and autonomous repo grinding as Claude Code skills wrapped around @ellyseum/cordyceps. `cordy` spawns Codex, Gemini, Ollama, and Claude variants in parallel for code reviews, plan critiques, brainstorms, and cross-family fact-checks. `grinder` loops through user-defined work units (plan → council → revise → implement → test → diff council → commit) until done."
   },
   "plugins": [
     {
       "name": "claude-cordyceps",
-      "description": "Drives `cordy` (the @ellyseum/cordyceps CLI) to consult peer LLMs from different model families. Capability skill — Claude picks the right shape (panel, brainstorm, adversarial, meta-review, etc.) for the user's actual ask. Slash: /cordy.",
-      "version": "0.1.4",
+      "description": "Two skills wrapping `cordy` (the @ellyseum/cordyceps CLI). `cordy` (slash: /cordy) consults peer LLMs from different model families — capability skill, picks the right shape for the user's ask. `grinder` (slash: /grinder) drives autonomous looped repo work — plan → council → revise → implement → test → diff council → commit, looping work-unit-by-work-unit until the roadmap is exhausted.",
+      "version": "0.2.0",
       "author": {
         "name": "Ellyseum",
         "email": "jocelyn@ellyseum.dev"

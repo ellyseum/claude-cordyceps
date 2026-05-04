@@ -7,6 +7,25 @@ it hits `1.0.0`. Pre-1.0 minors may include breaking changes.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-05-03
+
+### Added
+- New `grinder` skill — autonomous looped repo workflow. For each work
+  unit (phase, bucket, item — whatever the user calls them): plan →
+  peer-review council → revise (≤2 rounds) → implement → test → diff
+  council → commit. Background-ping wake-up between iterations. Loops
+  until the roadmap is exhausted or a halt trigger fires. Council
+  findings are advisory; the runner is the final decision-maker.
+  Persistence is via Claude Code's task tool — work units and per-unit
+  grinder steps are TaskCreate'd at run start and TaskUpdate'd on
+  every transition, so progress survives auto-compact. Auxiliary state
+  (baseline SHA, accumulated changelog entries, deferred findings,
+  halt reports) lives at `<repo>/.cordyceps/grinder/`. Activates on
+  phrases like "grind the backlog", "auto-grind <X>", "go autonomous
+  on this repo", "continue with the <buckets|phases|items>", "use the
+  auto repo grinder". Refuses to start with fewer than 2 reachable
+  peer drivers.
+
 ## [0.1.4] — 2026-04-29
 
 ### Fixed
