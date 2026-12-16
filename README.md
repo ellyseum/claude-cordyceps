@@ -1,5 +1,6 @@
 # claude-cordyceps
 
+[![CI](https://github.com/ellyseum/claude-cordyceps/actions/workflows/ci.yml/badge.svg)](https://github.com/ellyseum/claude-cordyceps/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blueviolet?style=flat-square)](https://docs.anthropic.com/en/docs/claude-code)
 
@@ -180,16 +181,12 @@ from whatever drivers are available.
   except the actual prompts sent to whichever peer LLMs you've
   configured.
 
-## Contributing
+## Development
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the dev loop (`--plugin-dir`,
-`/reload-plugins`, schema validation).
-
-Bug reports and feature requests welcome via
-[GitHub Issues](https://github.com/ellyseum/claude-cordyceps/issues).
+Run Claude Code against a local checkout with `claude --plugin-dir .`, reload edits with `/reload-plugins`, and check the manifest, hooks and skill frontmatter with `claude plugin validate .`. Bug reports and feature requests go to [GitHub Issues](https://github.com/ellyseum/claude-cordyceps/issues); include OS, Node version, `cordy doctor` output and what you typed.
 
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
 
-Built by [Ellyseum](https://github.com/ellyseum).
+Built by [Ellyseum](https://github.com/ellyseum). This repository does not accept outside contributions; issues are welcome.
