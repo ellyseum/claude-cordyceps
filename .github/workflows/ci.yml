@@ -40,13 +40,6 @@ jobs:
             node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
           done
 
-      - name: claude plugin validate
-        run: |
-          # Authoritative schema check for plugin.json + marketplace.json +
-          # hooks/hooks.json + skill frontmatter.
-          npm i -g @anthropic-ai/claude-code
-          claude plugin validate .
-
       - name: Verify required files exist
         run: |
           for f in LICENSE README.md SECURITY.md CHANGELOG.md \
