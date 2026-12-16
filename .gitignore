@@ -11,3 +11,15 @@ node_modules/
 # Local-only
 .context/
 *.local
+
+# Agent tooling
+.claude/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.cursor/
+.cursorrules
+.omega/
+plans/
+docs/superpowers/
+.github/copilot-instructions.md

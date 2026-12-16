@@ -2,8 +2,8 @@
 
 ## Reporting a vulnerability
 
-Use [GitHub's private vulnerability reporting](https://github.com/ellyseum/claude-cordyceps/security/advisories)
-on this repo. Response within a few business days.
+Report vulnerabilities privately through this repository's Security tab
+("Report a vulnerability"), not through a public issue. Response within a few business days.
 
 ## Supported versions
 
